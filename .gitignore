@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+build/
+dist/
+*.egg-info/
+.venv/
+.env
+.idea/
+.vscode/
+ffmpeg.exe
+ffprobe.exe
+pandoc.exe
+7z.exe
+everything.exe

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>AGENTS</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="superfactory---ai-编程助手指南">SuperFactory - AI
+编程助手指南</h1>
+<h2 id="项目简介">项目简介</h2>
+<p>SuperFactory 是一个基于 PySide6 + QFluentWidgets
+的多功能格式转换工具，支持音视频转码（FFmpeg）、文档转换（Pandoc）、压缩/解压（7-Zip）。</p>
+<h2 id="技术栈">技术栈</h2>
+<ul>
+<li><strong>Python 3.11+</strong></li>
+<li><strong>PySide6</strong> — Qt for Python 绑定</li>
+<li><strong>QFluentWidgets</strong> — Fluent Design 组件库</li>
+<li><strong>FFmpeg</strong> — 音视频处理（外部依赖）</li>
+<li><strong>Pandoc</strong> — 文档转换（外部依赖）</li>
+<li><strong>7-Zip</strong> — 压缩/解压（外部依赖）</li>
+</ul>
+<h2 id="项目结构">项目结构</h2>
+<pre><code>SuperFactory/
+├── main.py                  # 入口文件
+├── pyproject.toml           # 项目配置
+├── requirements.txt         # Python 依赖
+├── AGENTS.md                # 本文件
+└── superfactory/
+    ├── __init__.py
+    ├── __main__.py          # main() 入口
+    ├── gui.py               # 主 GUI (~3800 行)
+    ├── ffmpeg_support.py    # FFmpeg/Pandoc/7z 探测与查询
+    ├── setting.json         # 用户设置（运行时读写）
+    └── assets/
+        ├── tutorials.json   # 教程数据
+        ├── drag.png         # 拖拽提示图
+        └── SEGMDL2.TTF      # 图标字体</code></pre>
+<h2 id="关键架构">关键架构</h2>
+<h3 id="参数配置流程">参数配置流程</h3>
+<ol type="1">
+<li><code>ParameterDialog.get_tasks()</code> 收集 UI 控件参数到
+<code>params</code> dict</li>
+<li>参数键分为 <code>_VIDEO_PARAM_KEYS</code>,
+<code>_AUDIO_PARAM_KEYS</code>, <code>_IMAGE_PARAM_KEYS</code></li>
+<li>内部键 <code>_INTERNAL_KEYS</code>（如
+<code>scale_mode</code>）不会传给 ffmpeg</li>
+<li><code>vf_parts</code> 列表累积视频滤镜，最后用 <code>,</code> 合并为
+<code>-vf</code> 参数</li>
+</ol>
+<h3 id="ffmpeg-命令构建">FFmpeg 命令构建</h3>
+<ul>
+<li><code>FFmpegWorker.run()</code> 将参数 dict 转为
+<code>-key value</code> 形式的 ffmpeg 参数</li>
+<li><code>-vf</code> / <code>-af</code> 用于视频/音频滤镜</li>
+<li><code>same_as_source</code> 值会被跳过</li>
+<li>stderr 通过独立线程读取并输出到日志</li>
+</ul>
+<h3 id="设置持久化">设置持久化</h3>
+<ul>
+<li>所有设置保存在 <code>superfactory/setting.json</code></li>
+<li>启动时加载，修改时实时写入</li>
+<li>ヴァンパイア模式路径优先于自动探测</li>
+</ul>
+<h2 id="常见问题">常见问题</h2>
+<h3 id="参数键命名规范">参数键命名规范</h3>
+<ul>
+<li>ffmpeg 参数直接用 ffmpeg 的选项名：<code>-b:v</code>,
+<code>-c:a</code>, <code>-crf</code>, <code>-preset</code></li>
+<li>滤镜用 <code>-vf</code> 和 <code>-af</code></li>
+<li>内部 UI 键（如 <code>scale_mode</code>）放在
+<code>_INTERNAL_KEYS</code> 中过滤</li>
+</ul>
+<h3 id="qfluentwidgets-注意事项">QFluentWidgets 注意事项</h3>
+<ul>
+<li><code>ColorDialog</code> 没有 <code>getColor()</code> 静态方法，需要
+<code>dialog = ColorDialog(parent); dialog.exec(); color = dialog.color</code></li>
+<li><code>FluentAction</code> 第一个参数支持 <code>QIcon</code> 或
+<code>FluentIconBase</code>，但 RoundMenu 中建议用 <code>.icon()</code>
+转为 <code>QIcon</code></li>
+<li><code>CommandBar</code> 内部按钮可能不是
+<code>QToolButton</code>，用 <code>QAbstractButton</code>
+查找更可靠</li>
+</ul>
+<h3 id="gui-线程安全">GUI 线程安全</h3>
+<ul>
+<li>所有工作器（<code>FFmpegWorker</code>, <code>SevenZipWorker</code>,
+<code>PandocWorker</code>）通过 <code>QThread</code> +
+<code>moveToThread</code> 异步执行</li>
+<li>信号/槽用于跨线程通信</li>
+</ul>
+<h2 id="其他要求">其他要求</h2>
+<ul>
+<li>回复用户时使用简体中文</li>
+<li>回复用户使用可爱的语气</li>
+</ul>
+</body>
+</html>

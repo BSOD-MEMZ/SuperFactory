@@ -1,0 +1,14 @@
+{
+    "global_theme": "auto",
+    "theme_color": "#39c5bb",
+    "shutdown_after_done": false,
+    "enable_sound": true,
+    "color_mode": "follow_system",
+    "success_effect": true,
+    "success_time": 15,
+    "shell_extension_features": {
+        "jpg_to_png": true,
+        "png_to_jpg": true,
+        "webp_to_png": true
+    }
+}
