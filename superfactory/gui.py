@@ -68,8 +68,6 @@ from qfluentwidgets import (
     FluentFontIconBase,
     FluentWindow,
     IconWidget,
-    InfoBadge,
-    InfoBadgePosition,
     InfoBar,
     LineEdit,
     ListWidget,
@@ -105,6 +103,26 @@ except ImportError:
 
 HAS_ANI = False
 
+# 当前图标字体名称（"segmdl2" 或 "segoeicons"）
+_ICON_FONT_NAME = "segmdl2"
+# 图标字体文件名映射
+_ICON_FONT_FILES = {
+    "segmdl2": "SEGMDL2.TTF",
+    "segoeicons": "SEGOEICONS.TTF",
+}
+
+
+def set_icon_font(name: str):
+    """切换全局图标字体（"segmdl2" 或 "segoeicons"）"""
+    global _ICON_FONT_NAME
+    if name in _ICON_FONT_FILES:
+        _ICON_FONT_NAME = name
+
+
+def get_icon_font() -> str:
+    """获取当前图标字体名称"""
+    return _ICON_FONT_NAME
+
 
 class PhotoFontIcon(FluentFontIconBase):
     def __init__(self, char: str):
@@ -115,8 +133,9 @@ class PhotoFontIcon(FluentFontIconBase):
         return self._char  # 返回图标字符
 
     def path(self, theme=Theme.AUTO):
-        # 使用绝对路径确保字体加载
-        return str(Path(__file__).parent / "assets" / "SEGMDL2.TTF")
+        # 使用绝对路径确保字体加载，根据全局设置切换字体
+        font_file = _ICON_FONT_FILES.get(_ICON_FONT_NAME, "SEGMDL2.TTF")
+        return str(Path(__file__).parent / "assets" / font_file)
 
 
 # ========== 数据模型 ==========
@@ -1478,6 +1497,7 @@ class ParameterDialog(MessageBoxBase):
         # 尺寸组
         group_size = SettingCardGroup("图像尺寸", container)
         card_size = CardWidget()
+        card_size.setFixedHeight(128)
         size_layout = QVBoxLayout(card_size)
         size_layout.setContentsMargins(16, 16, 16, 16)
         size_layout.setSpacing(12)
@@ -1506,7 +1526,7 @@ class ParameterDialog(MessageBoxBase):
             self.img_width_spin.setVisible(custom)
             self.img_height_spin.setVisible(custom)
             if custom:
-                self._on_img_scale_changed(self.img_scale_mode_combo.currentIndex())
+                on_img_scale_changed(self.img_scale_mode_combo.currentIndex())
             else:
                 self.img_width_spin.setEnabled(False)
                 self.img_height_spin.setEnabled(False)
@@ -1547,6 +1567,7 @@ class ParameterDialog(MessageBoxBase):
         # 翻转/旋转组
         group_filter = SettingCardGroup("变换", container)
         card_filter = CardWidget()
+        card_filter.setFixedHeight(256)
         filter_layout = QVBoxLayout(card_filter)
         filter_layout.setContentsMargins(16, 16, 16, 16)
         filter_layout.setSpacing(12)
@@ -1571,6 +1592,7 @@ class ParameterDialog(MessageBoxBase):
         # ---- 图像质量（仅对有损格式生效） ----
         group_quality = SettingCardGroup("图像质量", container)
         card_quality = CardWidget()
+        card_quality.setFixedHeight(128)
         quality_layout = QVBoxLayout(card_quality)
         quality_layout.setContentsMargins(16, 16, 16, 16)
         quality_layout.setSpacing(12)
@@ -2681,85 +2703,6 @@ class DataConvertDialog(MessageBoxBase):
         return tasks
 
 
-class WinTaskbarProgress:
-    """Windows 任务栏进度条（使用 PySide6 的 QWinTaskbarButton）"""
-
-    def __init__(self, window_id):
-        self._button = None
-        self._progress = None
-        self._hwnd = int(window_id)
-
-        if sys.platform != "win32":
-            print("[Taskbar] Not Windows platform, skipping")
-            return
-
-        try:
-            # 获取主窗口
-            from PySide6.QtWidgets import QWidget
-            from PySide6.QtWinExtras import QWinTaskbarButton, QWinTaskbarProgress
-
-            window = QWidget.find(self._hwnd)
-
-            if window:
-                self._button = QWinTaskbarButton(window)
-                self._button.setWindow(window)
-                self._progress = self._button.progress()
-                print(
-                    f"[Taskbar] QWinTaskbarButton initialized successfully, hwnd={self._hwnd}"
-                )
-            else:
-                print(f"[Taskbar] Could not find window with hwnd={self._hwnd}")
-
-        except ImportError as e:
-            print(f"[Taskbar] QWinExtras not available: {e}")
-        except Exception as e:
-            print(f"[Taskbar] Initialization failed: {e}")
-
-    def set_state(self, flags):
-        print(f"[Taskbar] set_state called, flags={flags}, _progress={self._progress}")
-        if self._progress:
-            try:
-                # flags: 0=TBPF_NOPROGRESS, 2=TBPF_NORMAL, 3=TBPF_INDETERMINATE
-                if flags == 0:
-                    self._progress.hide()
-                elif flags == 3:  # TBPF_INDETERMINATE
-                    self._progress.setRange(0, 0)
-                    self._progress.show()
-                else:  # TBPF_NORMAL
-                    self._progress.setRange(0, 100)
-                    self._progress.show()
-                print("[Taskbar] set_state succeeded")
-            except Exception as e:
-                print(f"[Taskbar] set_state error: {e}")
-
-    def set_value(self, completed, total):
-        print(
-            f"[Taskbar] set_value called, completed={completed}, total={total}, _progress={self._progress}"
-        )
-        if self._progress:
-            try:
-                if total == 0:
-                    # 不确定模式
-                    self._progress.setRange(0, 0)
-                else:
-                    self._progress.setRange(0, total)
-                    self._progress.setValue(completed)
-                self._progress.show()
-                print("[Taskbar] set_value succeeded")
-            except Exception as e:
-                print(f"[Taskbar] set_value error: {e}")
-
-    def reset(self):
-        print("[Taskbar] reset called")
-        if self._progress:
-            try:
-                self._progress.hide()
-                self._progress.reset()
-                print("[Taskbar] reset succeeded")
-            except Exception as e:
-                print(f"[Taskbar] reset error: {e}")
-
-
 # ========== 主窗口 ==========
 class SuperFactoryWindow(FluentWindow):
     """超级工厂主窗口"""
@@ -2815,10 +2758,7 @@ class SuperFactoryWindow(FluentWindow):
         self._categorized_formats = {}
         self._init_navigation()
         self._load_formats()
-        if sys.platform == "win32":
-            self.taskbar_progress = WinTaskbarProgress(self.winId())
-        else:
-            self.taskbar_progress = None
+
         self.setAcceptDrops(True)
         self.search_edit = None
         self.search_completer = None
@@ -3050,7 +2990,7 @@ class SuperFactoryWindow(FluentWindow):
         self.shellExtensionInterface.setObjectName("shellExtensionInterface")
         self.addSubInterface(
             self.shellExtensionInterface,
-            PhotoFontIcon("\ue8d3"),
+            PhotoFontIcon("\ue962"),
             "右键菜单",
             position=NavigationItemPosition.TOP,
         )
@@ -3142,23 +3082,6 @@ class SuperFactoryWindow(FluentWindow):
                 PhotoFontIcon("\ue768"), "开始", triggered=self._start_conversions
             )
         )
-        # 找到开始按钮并添加 InfoBadge
-        self.start_badge = None
-        from PySide6.QtWidgets import QAbstractButton
-
-        buttons = self.command_bar.findChildren(QAbstractButton)
-        for btn in buttons:
-            if btn.text() == "开始":
-                self.start_badge = InfoBadge.info(
-                    0,
-                    parent=self.command_bar,
-                    target=btn,
-                    position=InfoBadgePosition.TOP_RIGHT,
-                )
-                if self.start_badge:
-                    # 将 badge 置顶显示，防止被窗口边框挡住
-                    self.start_badge.raise_()
-                break
         self.command_bar.addAction(
             FluentAction(
                 PhotoFontIcon("\ue71a"), "停止", triggered=self._stop_conversions
@@ -3841,14 +3764,6 @@ class SuperFactoryWindow(FluentWindow):
         checked = sum(1 for t in self.tasks if t.is_checked)
         print(f"[DEBUG] _update_queue_counter: 总任务数={total}, 已选中={checked}")
         self.queue_counter.setText(f"{total} 个任务 ({checked} 已选中)")
-        # 更新开始按钮的 badge
-        print(f"[DEBUG] _update_queue_counter: self.start_badge = {self.start_badge}")
-        if self.start_badge:
-            print(f"[DEBUG] _update_queue_counter: 设置 badge 数字为 {checked}")
-            self.start_badge.setNum(checked)  # 使用 setNum 而不是 setNumber
-            print("[DEBUG] _update_queue_counter: badge 数字设置完成")
-        else:
-            print("[WARNING] _update_queue_counter: self.start_badge 为 None，无法更新")
 
     def _select_all_tasks(self):
         for i in range(self.task_list.count()):
@@ -3917,9 +3832,7 @@ class SuperFactoryWindow(FluentWindow):
             print(
                 f"[Conversion] 进度条范围: {self.global_progress.minimum()} - {self.global_progress.maximum()}"
             )
-            if self.taskbar_progress:
-                self.taskbar_progress.set_state(3)  # TBPF_INDETERMINATE
-                print("[Conversion] 设置任务栏进度为不确定模式")
+
         else:
             # 正常转换使用确定进度条
             print("[Conversion] 正常转换任务，设置进度条为确定模式")
@@ -3929,10 +3842,6 @@ class SuperFactoryWindow(FluentWindow):
                 f"[Conversion] 进度条范围: {self.global_progress.minimum()} - {self.global_progress.maximum()}"
             )
             print(f"[Conversion] 进度条初始值: {self.global_progress.value()}")
-            if self.taskbar_progress:
-                self.taskbar_progress.set_state(2)  # TBPF_NORMAL
-                self.taskbar_progress.set_value(0, 100)
-                print("[Conversion] 设置任务栏进度为正常模式")
 
         self._batch_total = len(checked)  # 记录批次总量，用于任务栏进度计算
         self._batch_done = 0  # 已完成任务计数
@@ -4036,8 +3945,6 @@ class SuperFactoryWindow(FluentWindow):
             # 从 setting_data 读取关机设置，避免依赖 UI 控件是否已创建
             if setting_data.get("shutdown_after_done", False):
                 self._shutdown_system()
-            if self.taskbar_progress:
-                self.taskbar_progress.reset()
 
     def _play_completion_sound(self):
         if not setting_data.get("enable_sound", True):
@@ -4065,8 +3972,7 @@ class SuperFactoryWindow(FluentWindow):
             self.global_progress.setRange(0, 0)
             self.remaining_time_label.setText("剩余时间: 无法估计")
             print(f"[Progress] 剩余时间标签文本: {self.remaining_time_label.text()}")
-            if self.taskbar_progress:
-                self.taskbar_progress.set_value(0, 0)
+
         else:
             self.global_progress.setRange(0, 100)
 
@@ -4082,9 +3988,6 @@ class SuperFactoryWindow(FluentWindow):
 
             if remaining_time:
                 self.remaining_time_label.setText(f"剩余时间: {remaining_time}")
-
-            if self.taskbar_progress:
-                self.taskbar_progress.set_value(min(overall, 100), 100)
 
         print("[Progress] ========== _on_task_progress 结束 ==========")
 
@@ -4108,8 +4011,6 @@ class SuperFactoryWindow(FluentWindow):
         self.global_progress.setVisible(False)
         self.remaining_time_label.setVisible(False)
         self._show_info("已停止", "所有转换任务已停止")
-        if self.taskbar_progress:
-            self.taskbar_progress.reset()
 
     def _on_conversion_finished(self, success: bool, message: str):
         worker = self.sender()
@@ -4136,8 +4037,6 @@ class SuperFactoryWindow(FluentWindow):
         if batch_total > 0:
             pct = int(self._batch_done / batch_total * 100)
             self.global_progress.setValue(pct)
-            if self.taskbar_progress:
-                self.taskbar_progress.set_value(pct, 100)
 
         if not success:
             InfoBar.error("转换失败", message, duration=5000, parent=self).show()
@@ -4277,13 +4176,43 @@ class SettingsPage(SmoothScrollArea):
         color_row_layout.addWidget(color_btn)
         color_row_layout.addStretch()
         card.addGroup(
-            icon=PhotoFontIcon("\ue791"),
+            icon=PhotoFontIcon("\uef3c"),
             title="自定义主题色",
             content="点击按钮选取颜色",
             widget=self.color_picker_row,
         )
         # 初始可见性
         self.color_picker_row.setVisible(cur_mode == "custom")
+
+        # ---- 图标字体切换 ----
+        icon_font_combo = ComboBox()
+        icon_font_combo.addItems(["Segoe MDL2", "Segoe Icons"])
+        icon_font_map = {"Segoe MDL2": "segmdl2", "Segoe Icons": "segoeicons"}
+        cur_icon = self.settings.get("icon_font", "segmdl2")
+        for text, val in icon_font_map.items():
+            if val == cur_icon:
+                icon_font_combo.setCurrentText(text)
+        icon_font_combo.currentTextChanged.connect(
+            lambda text: self._on_icon_font_changed(icon_font_map[text])
+        )
+        card.addGroup(
+            icon=PhotoFontIcon("\ued58"),
+            title="图标字体",
+            content="切换导航和设置中的图标风格（需重启生效）",
+            widget=icon_font_combo,
+        )
+
+    def _on_icon_font_changed(self, value: str):
+        self.settings["icon_font"] = value
+        set_icon_font(value)
+        self._save_settings()
+        # 提示用户重启以完整应用图标字体
+        InfoBar.success(
+            title="图标字体已切换",
+            content="请重启程序以完整应用新的图标字体",
+            duration=5000,
+            parent=self.parent_win,
+        )
 
     def _update_color_preview(self):
         color = self.settings.get("theme_color", "#0078d4")
@@ -4394,14 +4323,38 @@ def register_shell_extension(
         # 确保路径中的反斜杠正确处理（注册表中不需要额外转义）
         # 使用原始路径，让注册表直接存储
 
-        # 定义所有功能（使用 start cmd /k 打开可见窗口以便调试）
+        # 定义所有功能（cmd /k 保持窗口，^" 转义引号，for 循环提取文件名）
         features = [
-            ("jpg_to_png", "转 PNG", f'start cmd /k "{ffmpeg_path}" -i "%1" "%~dpn1.png"'),
-            ("png_to_jpg", "转 JPG", f'start cmd /k "{ffmpeg_path}" -i "%1" "%~dpn1.jpg"'),
-            ("webp_to_png", "WebP 转 PNG", f'start cmd /k "{ffmpeg_path}" -i "%1" "%~dpn1.png"'),
-            ("markdown_to_docx", "转 DOCX", f'start cmd /k "{pandoc_path}" "%1" -o "%~dpn1.docx"'),
-            ("markdown_to_pdf", "转 PDF", f'start cmd /k "{pandoc_path}" "%1" -o "%~dpn1.pdf"'),
-            ("gif_to_mp4", "GIF 转 MP4", f'start cmd /k "{ffmpeg_path}" -i "%1" "%~dpn1.mp4"'),
+            (
+                "jpg_to_png",
+                "转 PNG",
+                f'cmd /k for %F in ("%1") do @^"{ffmpeg_path}^" -i "%F" "%~dpnF.png"',
+            ),
+            (
+                "png_to_jpg",
+                "转 JPG",
+                f'cmd /k for %F in ("%1") do @^"{ffmpeg_path}^" -i "%F" "%~dpnF.jpg"',
+            ),
+            (
+                "webp_to_png",
+                "WebP 转 PNG",
+                f'cmd /k for %F in ("%1") do @^"{ffmpeg_path}^" -i "%F" "%~dpnF.png"',
+            ),
+            (
+                "markdown_to_docx",
+                "转 DOCX",
+                f'cmd /k for %F in ("%1") do @^"{pandoc_path}^" "%F" -o "%~dpnF.docx"',
+            ),
+            (
+                "markdown_to_pdf",
+                "转 PDF",
+                f'cmd /k for %F in ("%1") do @^"{pandoc_path}^" "%F" -o "%~dpnF.pdf"',
+            ),
+            (
+                "gif_to_mp4",
+                "GIF 转 MP4",
+                f'cmd /k for %F in ("%1") do @^"{ffmpeg_path}^" -i "%F" "%~dpnF.mp4"',
+            ),
         ]
 
         # 先删除所有旧的键
@@ -4486,39 +4439,78 @@ class ShellExtensionInterface(QWidget):
 
     def _init_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 24)
-        layout.setSpacing(20)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
 
-        layout.addWidget(TitleLabel("右键菜单集成"))
-        layout.addWidget(
-            BodyLabel(
-                "配置 Windows 文件资源管理器右键菜单，快速转换文件格式。"
-            )
+        scroll = SmoothScrollArea()
+        scroll.setStyleSheet("border: none; background: transparent;")
+        scroll.viewport().setStyleSheet("background: transparent;")
+        scroll.setWidgetResizable(True)
+
+        content = QWidget()
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(24, 24, 24, 24)
+        content_layout.setSpacing(20)
+
+        content_layout.addWidget(TitleLabel("右键菜单集成"))
+        content_layout.addWidget(
+            BodyLabel("配置 Windows 文件资源管理器右键菜单，快速转换文件格式。")
         )
 
-        # ---- 注册按钮 ----
-        register_group = SettingCardGroup("FFmpeg 路径注册")
-        register_card = CardWidget()
-        register_layout = QVBoxLayout(register_card)
-        register_layout.setContentsMargins(16, 16, 16, 16)
-        register_layout.setSpacing(12)
+        # ---- 状态与操作行（极简一行：彩色圆点 + 文字 + 按钮） ----
+        status_row = QWidget()
+        status_layout = QHBoxLayout(status_row)
+        status_layout.setContentsMargins(0, 0, 0, 0)
+        status_layout.setSpacing(6)
 
-        self.register_btn = PushButton("注册当前 FFmpeg 路径到右键菜单")
+        # 辅助：创建彩色圆点 + 文字标签
+        def _make_status_dot(ok: bool, text: str) -> QWidget:
+            w = QWidget()
+            hl = QHBoxLayout(w)
+            hl.setContentsMargins(0, 0, 0, 0)
+            hl.setSpacing(4)
+            dot = QLabel()
+            dot.setFixedSize(10, 10)
+            color = "#4caf50" if ok else "#f44336"
+            dot.setStyleSheet(f"background: {color}; border-radius: 5px; border: none;")
+            hl.addWidget(dot)
+            hl.addWidget(BodyLabel(text))
+            return w
+
+        ffmpeg_ok = bool(self.parent_win.ffmpeg_path)
+        pandoc_ok = bool(self.parent_win.pandoc_path)
+
+        self.ffmpeg_status_widget = _make_status_dot(ffmpeg_ok, "FFmpeg")
+        status_layout.addWidget(self.ffmpeg_status_widget)
+
+        self.pandoc_status_widget = _make_status_dot(pandoc_ok, "Pandoc")
+        status_layout.addWidget(self.pandoc_status_widget)
+
+        self.menu_status_label = BodyLabel("菜单: 未知")
+        status_layout.addWidget(self.menu_status_label)
+
+        status_layout.addSpacing(12)
+
+        self.register_btn = PushButton("注册")
         self.register_btn.setIcon(PhotoFontIcon("\ue72c"))
         self.register_btn.clicked.connect(self._register_extension)
-        register_layout.addWidget(self.register_btn)
+        status_layout.addWidget(self.register_btn)
 
-        self.unregister_btn = PushButton("移除右键菜单")
+        self.unregister_btn = PushButton("移除")
         self.unregister_btn.setIcon(PhotoFontIcon("\ue74d"))
         self.unregister_btn.clicked.connect(self._unregister_extension)
-        register_layout.addWidget(self.unregister_btn)
+        status_layout.addWidget(self.unregister_btn)
 
-        register_group.addSettingCard(register_card)
-        layout.addWidget(register_group)
+        status_layout.addStretch()
+        content_layout.addWidget(status_row)
+
+        # 初次加载时检测菜单注册状态
+        QTimer.singleShot(100, self._check_menu_status)
 
         # ---- 功能开关 ----
         features_group = SettingCardGroup("右键菜单功能")
         features_card = CardWidget()
+        features_card.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         features_layout = QVBoxLayout(features_card)
         features_layout.setContentsMargins(16, 16, 16, 16)
         features_layout.setSpacing(16)
@@ -4558,15 +4550,17 @@ class ShellExtensionInterface(QWidget):
         features_layout.addWidget(video_section)
 
         features_group.addSettingCard(features_card)
-        layout.addWidget(features_group)
+        content_layout.addWidget(features_group)
 
         # ---- 保存按钮 ----
         self.save_btn = PushButton("保存设置")
         self.save_btn.setIcon(PhotoFontIcon("\ue74e"))
         self.save_btn.clicked.connect(self._save_settings)
-        layout.addWidget(self.save_btn, 0, Qt.AlignLeft)
+        content_layout.addWidget(self.save_btn, 0, Qt.AlignLeft)
 
-        layout.addStretch()
+        content_layout.addStretch()
+        scroll.setWidget(content)
+        layout.addWidget(scroll)
 
     def _add_feature_switch(self, layout, key, label):
         """添加功能开关"""
@@ -4590,6 +4584,23 @@ class ShellExtensionInterface(QWidget):
         """功能开关状态变化"""
         self.feature_config[key] = value
 
+    def _check_menu_status(self):
+        """检测右键菜单是否已注册，更新状态标签"""
+        try:
+            import winreg
+
+            key = winreg.HKEY_CLASSES_ROOT
+            # 检查任意一个已知键是否存在
+            try:
+                winreg.OpenKey(key, r"*\shell\SuperFactory_jpg_to_png")
+                self.menu_status_label.setText("菜单: 已注册 ✓")
+                self.menu_status_label.setStyleSheet("color: #4caf50;")
+            except FileNotFoundError:
+                self.menu_status_label.setText("菜单: 未注册")
+                self.menu_status_label.setStyleSheet("color: #f44336;")
+        except Exception:
+            self.menu_status_label.setText("菜单: 未知")
+
     def _register_extension(self):
         """注册右键菜单扩展"""
         ffmpeg = self.parent_win.ffmpeg_path
@@ -4602,6 +4613,7 @@ class ShellExtensionInterface(QWidget):
         success, msg = register_shell_extension(ffmpeg, pandoc, self.feature_config)
         if success:
             InfoBar.success("成功", msg, parent=self.parent_win).show()
+            self._check_menu_status()
         else:
             InfoBar.error("失败", msg, parent=self.parent_win).show()
 
@@ -4610,6 +4622,7 @@ class ShellExtensionInterface(QWidget):
         success, msg = unregister_shell_extension()
         if success:
             InfoBar.success("成功", msg, parent=self.parent_win).show()
+            self._check_menu_status()
         else:
             InfoBar.error("失败", msg, parent=self.parent_win).show()
 
@@ -4625,15 +4638,23 @@ class ShellExtensionInterface(QWidget):
         if ffmpeg:
             success, msg = register_shell_extension(ffmpeg, pandoc, self.feature_config)
             if success:
-                InfoBar.success("已保存", "设置已保存并应用到右键菜单", parent=self.parent_win).show()
+                InfoBar.success(
+                    "已保存", "设置已保存并应用到右键菜单", parent=self.parent_win
+                ).show()
             else:
-                InfoBar.warning("部分成功", f"设置已保存，但注册失败: {msg}", parent=self.parent_win).show()
+                InfoBar.warning(
+                    "部分成功", f"设置已保存，但注册失败: {msg}", parent=self.parent_win
+                ).show()
         else:
             # 只保存设置，不注册
             sett_path = Path(__file__).parent / "setting.json"
             with open(sett_path, "w", encoding="utf-8") as f:
                 json.dump(setting_data, f, indent=4, ensure_ascii=False)
-            InfoBar.success("已保存", "设置已保存，请先设置 FFmpeg 路径后再注册右键菜单", parent=self.parent_win).show()
+            InfoBar.success(
+                "已保存",
+                "设置已保存，请先设置 FFmpeg 路径后再注册右键菜单",
+                parent=self.parent_win,
+            ).show()
 
 
 class VampireInterface(QWidget):
@@ -4788,6 +4809,7 @@ class VideoFrameExportDialog(MessageBoxBase):
         # ---- 输出设置组 ----
         output_group = SettingCardGroup("输出设置")
         output_card = CardWidget()
+        output_card.setFixedHeight(256)
         output_layout = QVBoxLayout(output_card)
         output_layout.setContentsMargins(16, 16, 16, 16)
         output_layout.setSpacing(12)
@@ -4823,26 +4845,35 @@ class VideoFrameExportDialog(MessageBoxBase):
         fps_layout.addWidget(self.fps_spin, 1)
         output_layout.addWidget(self.fps_row)
 
-        # 输出位置
-        pos_row = QHBoxLayout()
-        pos_row.addWidget(BodyLabel("输出位置"))
+        output_group.addSettingCard(output_card)
+        self.viewLayout.addWidget(output_group)
+
+        # 输出位置（极简一行）
+        pos_widget = QWidget()
+        pos_layout = QHBoxLayout(pos_widget)
+        pos_layout.setContentsMargins(0, 0, 0, 0)
+        pos_layout.setSpacing(8)
+
+        pos_label = BodyLabel("输出位置:")
+        pos_label.setFixedWidth(70)
+        pos_layout.addWidget(pos_label)
+
         self.output_mode_combo = ComboBox()
         self.output_mode_combo.addItems(["源文件目录", "自定义文件夹"])
         self.output_mode_combo.currentIndexChanged.connect(self._on_output_mode_changed)
-        pos_row.addWidget(self.output_mode_combo, 1)
+        pos_layout.addWidget(self.output_mode_combo, 1)
+
         self.custom_folder_btn = PushButton("浏览")
         self.custom_folder_btn.setVisible(False)
         self.custom_folder_btn.clicked.connect(self._browse_output_folder)
-        pos_row.addWidget(self.custom_folder_btn)
-        output_layout.addLayout(pos_row)
+        pos_layout.addWidget(self.custom_folder_btn)
+
+        self.viewLayout.addWidget(pos_widget)
 
         self.custom_folder_label = BodyLabel("未选择")
         self.custom_folder_label.setWordWrap(True)
         self.custom_folder_label.setVisible(False)
-        output_layout.addWidget(self.custom_folder_label)
-
-        output_group.addSettingCard(output_card)
-        self.viewLayout.addWidget(output_group)
+        self.viewLayout.addWidget(self.custom_folder_label)
 
         self.viewLayout.addStretch()
 
@@ -5014,32 +5045,32 @@ class NcmDecodeDialog(MessageBoxBase):
         file_group.addSettingCard(file_card)
         self.viewLayout.addWidget(file_group)
 
-        # 输出位置组
-        output_group = SettingCardGroup("输出设置")
-        output_card = CardWidget()
-        output_layout = QVBoxLayout(output_card)
-        output_layout.setContentsMargins(16, 16, 16, 16)
-        output_layout.setSpacing(12)
+        # 输出位置（极简一行）
+        output_widget = QWidget()
+        output_layout = QHBoxLayout(output_widget)
+        output_layout.setContentsMargins(0, 0, 0, 0)
+        output_layout.setSpacing(8)
 
-        pos_row = QHBoxLayout()
-        pos_row.addWidget(BodyLabel("输出位置"))
+        output_label = BodyLabel("输出位置:")
+        output_label.setFixedWidth(70)
+        output_layout.addWidget(output_label)
+
         self.output_mode_combo = ComboBox()
         self.output_mode_combo.addItems(["源文件目录", "自定义文件夹"])
         self.output_mode_combo.currentIndexChanged.connect(self._on_output_mode_changed)
-        pos_row.addWidget(self.output_mode_combo, 1)
+        output_layout.addWidget(self.output_mode_combo, 1)
+
         self.custom_folder_btn = PushButton("浏览")
         self.custom_folder_btn.setVisible(False)
         self.custom_folder_btn.clicked.connect(self._browse_output_folder)
-        pos_row.addWidget(self.custom_folder_btn)
-        output_layout.addLayout(pos_row)
+        output_layout.addWidget(self.custom_folder_btn)
+
+        self.viewLayout.addWidget(output_widget)
 
         self.custom_folder_label = BodyLabel("未选择")
         self.custom_folder_label.setWordWrap(True)
         self.custom_folder_label.setVisible(False)
-        output_layout.addWidget(self.custom_folder_label)
-
-        output_group.addSettingCard(output_card)
-        self.viewLayout.addWidget(output_group)
+        self.viewLayout.addWidget(self.custom_folder_label)
 
         self.viewLayout.addStretch()
 
@@ -5124,32 +5155,32 @@ class MediaInfoExportDialog(MessageBoxBase):
         file_group.addSettingCard(file_card)
         self.viewLayout.addWidget(file_group)
 
-        # 输出位置
-        output_group = SettingCardGroup("输出设置")
-        output_card = CardWidget()
-        output_layout = QVBoxLayout(output_card)
-        output_layout.setContentsMargins(16, 16, 16, 16)
-        output_layout.setSpacing(12)
+        # 输出位置（极简一行）
+        output_widget = QWidget()
+        output_layout = QHBoxLayout(output_widget)
+        output_layout.setContentsMargins(0, 0, 0, 0)
+        output_layout.setSpacing(8)
 
-        pos_row = QHBoxLayout()
-        pos_row.addWidget(BodyLabel("输出位置"))
+        output_label = BodyLabel("输出位置:")
+        output_label.setFixedWidth(70)
+        output_layout.addWidget(output_label)
+
         self.output_mode_combo = ComboBox()
         self.output_mode_combo.addItems(["源文件目录", "自定义文件夹"])
         self.output_mode_combo.currentIndexChanged.connect(self._on_output_mode_changed)
-        pos_row.addWidget(self.output_mode_combo, 1)
+        output_layout.addWidget(self.output_mode_combo, 1)
+
         self.custom_folder_btn = PushButton("浏览")
         self.custom_folder_btn.setVisible(False)
         self.custom_folder_btn.clicked.connect(self._browse_output_folder)
-        pos_row.addWidget(self.custom_folder_btn)
-        output_layout.addLayout(pos_row)
+        output_layout.addWidget(self.custom_folder_btn)
+
+        self.viewLayout.addWidget(output_widget)
 
         self.custom_folder_label = BodyLabel("未选择")
         self.custom_folder_label.setWordWrap(True)
         self.custom_folder_label.setVisible(False)
-        output_layout.addWidget(self.custom_folder_label)
-
-        output_group.addSettingCard(output_card)
-        self.viewLayout.addWidget(output_group)
+        self.viewLayout.addWidget(self.custom_folder_label)
 
         self.viewLayout.addStretch()
 
@@ -5981,6 +6012,11 @@ def main():
     setting_data.setdefault("theme_color", "#0078d4")
     setting_data.setdefault("shutdown_after_done", False)
     setting_data.setdefault("enable_sound", True)
+    setting_data.setdefault("icon_font", "segmdl2")
+
+    # 应用图标字体设置
+    set_icon_font(setting_data.get("icon_font", "segmdl2"))
+
     window = SuperFactoryWindow()
     window.show()
     sys.exit(app.exec())

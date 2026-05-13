@@ -10,5 +10,6 @@
         "jpg_to_png": true,
         "png_to_jpg": true,
         "webp_to_png": true
-    }
+    },
+    "icon_font": "segoeicons"
 }
